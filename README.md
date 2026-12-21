@@ -113,6 +113,8 @@ Releases now wait for it to finish, which is most of those 12 minutes.
 - **It is not running now.** The Azure cluster was deleted after the tests; the steps below bring it back.
 - The releases above ran from a laptop with `ops/release.sh`. The GitHub workflow `cd` calls the same script, but has not
   been run against AKS.
+- **The public test runs on a stand-in API**, because the real image is private. The real image passed the same test
+  before this repo was published.
 - The raw results are in [`loadtest/results`](loadtest/results).
 
 ## 🛠️ How to reproduce
@@ -120,8 +122,13 @@ Releases now wait for it to finish, which is most of those 12 minutes.
 You need `aws`, `az`, `gcloud`, `terraform`, `kubectl`, `helm`, `helmfile` and `openssl`, signed in to the three clouds.
 Expect about US$2.30 an hour while everything runs, nearly all of it the GPU.
 
-**1. Test it without any cloud.** The same charts, certificates and scripts on one throwaway cluster with a fake Qwen.
-This also runs on every pull request.
+**1. Test it without any cloud.** The same charts, certificates and scripts on one throwaway cluster. It needs no
+account and no private image, and also runs on every pull request.
+
+> **The real API image is private, so this test uses a stand-in.** [`dev/fake_api`](dev/fake_api) has the same endpoints,
+> replies and metrics, but a made-up router and a fake Qwen behind it. The test checks the deployment: certificates,
+> canary, rollback, a killed copy, monitoring. It says nothing about accuracy or speed; those numbers above come from
+> the real image and the real model.
 
 ```bash
 tests/e2e/run.sh
@@ -159,7 +166,9 @@ one-hour idle stop.
 aws/serve/serve.sh up
 ```
 
-**6. Azure: the API.** It needs a `ghcr-pull` secret in namespace `flotilla` for the private images.
+**6. Azure: the API.** The `flotilla-api` image is private. Build your own from the
+[Flotilla](https://github.com/MohamedKhalidmk/Flotilla) repo's Dockerfile, set `flotilla.image` and `flotilla.tag`, and
+add a `ghcr-pull` secret in namespace `flotilla` if your registry needs a login.
 
 ```bash
 export KUBECONFIG=~/.kube/flotilla-azure.yaml HUB=<google address>:8443 ALLOWED_IPS=<yours>,<google address>
@@ -195,5 +204,6 @@ gcloud compute instances stop flotilla-k3s --zone us-west1-b
 | [`aws/serve`](aws/serve) | The GPU instance as a guarded model server |
 | [`ops`](ops) | Certificates, secrets, policy registration, releases |
 | [`loadtest`](loadtest) | Load test, accuracy check, results |
-| [`tests/e2e`](tests/e2e) | The full test on a fake Qwen |
+| [`tests/e2e`](tests/e2e) | The full test, on a stand-in API and a fake Qwen |
+| [`dev/fake_api`](dev/fake_api), [`dev/fake_qwen`](dev/fake_qwen) | The stand-ins the test uses |
 | [`compose.yaml`](compose.yaml) | The API and the fake Qwen on your machine: `docker compose up --build` |
