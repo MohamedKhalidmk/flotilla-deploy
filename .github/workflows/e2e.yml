@@ -1,4 +1,5 @@
-# The three clouds' setup on one throwaway cluster, against the fake Qwen (tests/e2e/run.sh). No cloud, no GPU.
+# The three clouds' setup on one throwaway cluster, with a fake Qwen and a stand-in API (tests/e2e/run.sh). No cloud,
+# no GPU, no private image.
 name: e2e
 
 on:
@@ -24,7 +25,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: read                       # the private flotilla-api image
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
@@ -33,7 +33,6 @@ jobs:
           sudo curl -fsSLo /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 && sudo chmod +x /usr/local/bin/kind
           curl -fsSL https://github.com/helmfile/helmfile/releases/download/v1.8.7/helmfile_1.8.7_linux_amd64.tar.gz | sudo tar -xz -C /usr/local/bin helmfile
           helm plugin install https://github.com/databus23/helm-diff --verify=false
-      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: tests/e2e/run.sh
       - name: What went wrong
         if: failure()

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # The whole multi-cloud setup on one throwaway cluster, against the fake Qwen: same charts, certificates and scripts as
 # the real one. "AWS" is the runner itself (the real Caddyfile in front of the fake), "Google" and "Azure" are namespaces.
-#   tests/e2e/run.sh        needs docker, kind, helm, helmfile, kubectl; API_TAG names the flotilla-api image
+#   tests/e2e/run.sh        needs docker, kind, helm, helmfile, kubectl
+# The API is a stand-in built here from dev/fake_api: same endpoints and metrics, made-up router. The real image is
+# private; with access to it, API_TAG=<tag> tests that one instead.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-API=ghcr.io/mohamedkhalidmk/flotilla-api TAG=${API_TAG:-$(sed -n 's/^  tag: "\(.*\)" *# the Flotilla commit.*/\1/p' helm/flotilla/values.yaml)}
+REAL=${API_TAG:-}; if [ -n "$REAL" ]; then API=ghcr.io/mohamedkhalidmk/flotilla-api TAG=$REAL; else API=fake-api TAG=e2e; fi
 W=$(mktemp -d) CERTS=$W/certs; export CERTS
 say() { echo; echo "### $*"; }
 
@@ -19,7 +21,8 @@ docker run -d --name link --network host -v "$PWD/aws/serve/Caddyfile:/etc/caddy
 
 say "cluster"
 kind create cluster --name e2e --wait 120s
-docker pull -q "$API:$TAG"; kind load docker-image "$API:$TAG" --name e2e
+if [ -n "$REAL" ]; then docker pull -q "$API:$TAG"; else docker build -q -t "$API:$TAG" dev/fake_api; fi
+kind load docker-image "$API:$TAG" --name e2e
 kubectl get sc standard -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); d["metadata"]={"name":"local-path"}; print(json.dumps(d))' | kubectl apply -f -
 HOST=$(docker network inspect kind -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' | tr ' ' '\n' | grep -m1 '\.')
 export QWEN=$HOST:8443 HUB=hub.hub.svc:8443 ALLOWED_IPS=127.0.0.1
@@ -37,7 +40,8 @@ say "Google side: Prometheus, Grafana, MLflow, the hub"
 ops/secrets.sh google "$CERTS"
 HUB_SERVICE=ClusterIP helmfile -q -f clusters/google.yaml.gotmpl apply --skip-diff-on-install
 kubectl -n mlflow port-forward svc/mlflow 5000:80 >/dev/null 2>&1 & sleep 3
-docker run --rm -u 0 -v "$W:/w" -v "$PWD/tests/e2e:/t:ro" -e PYTHONPATH=/app "$API:$TAG" python /t/make_policy.py /w/policy.joblib
+if [ -n "$REAL" ]; then docker run --rm -u 0 -v "$W:/w" -v "$PWD/tests/e2e:/t:ro" -e PYTHONPATH=/app "$API:$TAG" python /t/make_policy.py /w/policy.joblib
+else docker run --rm -u 0 -v "$W:/w" "$API:$TAG" python -m service.app /w/policy.joblib; fi
 python3 ops/register_policy.py "$W/policy.joblib" --note "made-up policy for the test"
 
 say "Azure side: the API, its front door, the metrics agent"
@@ -45,7 +49,7 @@ ops/secrets.sh azure "$CERTS"
 cat > "$W/small.yaml" <<Y
 edge: {serviceType: ClusterIP}
 autoscaler: {maxReplicas: 3}
-flotilla: {tag: "$TAG", resources: {requests: {cpu: 100m, memory: 300Mi}}}
+flotilla: {image: "$API", tag: "$TAG", resources: {requests: {cpu: 100m, memory: 300Mi}}}
 Y
 cp "$W/small.yaml" clusters/e2e-values.yaml
 sed 's|- azure-values.yaml|- azure-values.yaml\n      - e2e-values.yaml|' clusters/azure.yaml.gotmpl > clusters/e2e.yaml.gotmpl

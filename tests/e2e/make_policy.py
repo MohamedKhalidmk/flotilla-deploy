@@ -1,5 +1,5 @@
 """A made-up router policy for the end-to-end test: fast first, deep when the first answer looks doubtful (about half
-the time). Runs inside the API image."""
+the time). Runs inside the real API image (API_TAG); the stand-in makes its own."""
 import sys
 
 import joblib
