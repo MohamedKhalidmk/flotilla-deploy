@@ -5,8 +5,7 @@
 <h1 align="center">Flotilla, deployed</h1>
 
 <p align="center"><b>A real 27B model, a router that picks how to think, and three clouds.</b><br>
-Qwen3.8-27B at 4 bits on one AWS GPU, the API with the stage 3 router on Azure, monitoring and the model registry on
-Google.</p>
+Qwen3.8-27B at 4 bits on one AWS GPU, Flotilla on Azure, monitoring and the model registry on Google.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/clouds-AWS%20%C2%B7%20Azure%20%C2%B7%20Google-2A2723?style=flat-square" alt="clouds: AWS, Azure, Google">
@@ -31,8 +30,7 @@ the router was trained are in that repo; the clusters, releases, monitoring and 
 <!-- link to be added -->
 
 - **AWS** runs only vLLM, on the host. It listens on localhost, behind one TLS port.
-- **Azure** (AKS, two small CPU nodes) runs the API. For each question the router picks one of 7 routes, then keeps the
-  answer or runs a second route.
+- **Azure** (AKS, two small CPU nodes) runs Flotilla. How it picks a route is in the model card.
 - **Google** (k3s on one VM) runs Prometheus, Grafana and MLflow. The API downloads its router policy from MLflow at
   start and checks its hash.
 - **Between clouds**, both ends of every link show a certificate, and each port is open to known addresses only.
@@ -159,7 +157,7 @@ ops/certs.sh
 export KUBECONFIG=~/.kube/flotilla-gcp.yaml QWEN=<aws address>:8443
 ops/secrets.sh google && helmfile -f clusters/google.yaml.gotmpl sync
 kubectl -n mlflow port-forward svc/mlflow 5000:80 &
-python3 ops/register_policy.py policy.joblib --note "stage 3"
+python3 ops/register_policy.py policy.joblib --note "first policy"
 ```
 
 **5. Start the GPU server.** Put `INSTANCE_ID=i-...` in `~/.flotilla.env`. It keeps asking while the zone has no GPU free, and turns on the spend limit and the
