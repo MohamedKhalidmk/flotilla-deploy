@@ -1,9 +1,15 @@
 # Flotilla live RL on AWS
 
-One GPU instance in us-east-1 runs everything: vLLM serving Qwen3.8-27B W4A16 (served name `qwen_w4a16`), the
-Flotilla route API for the 7 routes of `configs/route_sets/router_7.json`, the learner (`flotilla/rl`, built in the
-Flotilla repo) with its metrics and monitor page, and a budget guard. Every run is logged to the instance disk and
-synced to a private S3 bucket. Nothing here has been applied: no instance, spot request, bucket or budget exists yet.
+One GPU instance in us-east-1 runs everything: vLLM serving Qwen3.8-27B W4A16 (served name `qwen_w4a16`), Flotilla,
+its learner (`flotilla/rl`, built in the Flotilla repo) with its metrics and monitor page, and a budget guard. Every run is
+logged to the instance disk and synced to a private S3 bucket.
+
+**It was applied and ran** (dates in UTC): an L4 on 12 and 13 December 2026 (about 8 hours, starting with the smoke test), then
+the L40S from 13 to 16 December for the learner (about 78 hours), and the same L40S on 21 December as the model server of the
+three-cloud deployment (about 3.4 hours). It is stopped between runs.
+
+Router details and benchmarks: see the Flotilla model card.
+<!-- link to be added -->
 
 ## Plan
 
@@ -74,26 +80,7 @@ spot prices in both.
 What the credit buys (US$197): the live run may spend US$167.45 and US$29.55 is held back for the final benchmarks.
 US$167.45 is **about 90 instance-hours** at US$1.861/h (a little less after the disk, US$0.40 a day).
 
-Expected GPU seconds and cost per 1,000 questions per route on g6e.xlarge at US$1.861/h. **The cost per hour is
-fixed; the seconds per question are estimates, not measurements**: tokens per question from run-03 and the
-forced-route pilot on Fir, divided by an assumed L40S throughput under load (200 tokens/s decode, 6,000 prefill). The
-smoke test replaces them with measured numbers.
-
-| Route | Tokens out / in per q (Fir) | s/q (est.) | Hours per 1,000 | US$ per 1,000 |
-|---|---|---|---|---|
-| fast | 2,047 / 506 | 10 | 2.9 | 5.3 |
-| tools | 1,969 / 5,009 | 11 | 3.0 | 5.5 |
-| deep | 4,791 / 405 | 24 | 6.7 | 12.4 |
-| vote | 20,373 / 1,893 | 102 | 28.4 | 52.8 |
-| forced_code | 5,547 / 19,913 | 31 | 8.6 | 16.1 |
-| forced_rules | 1,044 / 6,104 | 6 | 1.7 | 3.2 |
-| self_check | 3,407 / 2,177 | 17 | 4.8 | 9.0 |
-
-At an always-deep pace, 90 hours is about 13,400 questions; the 5,000-question stream would take about 33 hours
-(about US$62). A mix with Vote costs more, one with Fast less. If the L40S runs at half the assumed throughput, every
-figure above doubles: the stream at always-deep would then take about 67 hours (about US$124), still inside the limit.
-
-Smoke test (10 questions x 7 routes, plus about 30 min of first boot): about 1.1 hours, about US$2.05.
+Smoke test (10 questions on every route, plus about 30 min of first boot): about 1.1 hours, about US$2.05.
 
 ## Smoke test on the L4 (measured, 2026-12-12)
 
@@ -101,30 +88,16 @@ No g6e.xlarge was free in us-east-1a to 1d that day, so the run moved to the L4 
 g6.2xlarge (1x L4 24 GB) on-demand, us-east-1d, US$0.9776/h (AWS price list). vLLM 0.32.0, Qwen3.8-27B W4A16,
 context 40,960 (full 32,768-token output kept), bf16 cache, 8 sequences, cache 43,042 tokens (now 43,736 with
 --kv-cache-memory 3.25e9). Flotilla e1d5f6c. 10 of the forced pilot's 153 questions, the same 10 on every route,
-all 10 sent at once. US$ per 1,000 = batch seconds / 10 x 1,000 / 3,600 x 0.9776.
-Tokens: cost_tokens = tokens_out + 0.18 x tokens_in per run; H100-equivalent s = 0.01783 x cost_tokens + 14.29
-(run-03 fit, Flotilla rl-token-cost).
+all 10 sent at once.
 
-| route | batch wall s | s per q | US$ per 1,000 | tokens/s (batch) | tokens out per q | cost_tokens per q | H100-equiv s per q | run-03 H100 GPU s per q | right |
-|---|---|---|---|---|---|---|---|---|---|
-| fast | 358 | 35.8 | 9.71 | 38.0 | 1,360 | 1,467 | 40.4 | 2.6 | 9/10 |
-| forced_rules | 252 | 25.2 | 6.85 | 29.7 | 750 | 1,758 | 45.6 | n/a | 10/10 |
-| tools | 348 | 34.8 | 9.45 | 33.5 | 1,167 | 2,063 | 51.1 | 4.0 | 10/10 |
-| self_check | 2,052 | 205.2 | 55.73 | 20.5 | 4,204 | 4,537 | 95.2 | n/a | 8/10 |
-| deep | 984 | 98.4 | 26.72 | 28.2 | 2,778 | 2,869 | 65.4 | 7.5 | 10/10 |
-| forced_code | 1,158 | 115.8 | 31.44 | 29.2 | 3,386 | 6,583 | 131.7 | n/a | 9/10 |
-| vote | 2,840 | 284.0 | 77.13 | 59.5 | 16,906 | 17,364 | 323.9 | 16.4 | 10/10 |
+Spend for the whole smoke test, boot and downloads included: US$2.73 by the ledger (2.75 h).
 
-run-03 H100 GPU s per q = gpu_seconds_job / 1,450 (about 18% high, run.json); n/a for the forced routes (not in run-03).
-Long tails set the batch times: one self_check answer of 30,014 tokens and vote samples up to 76,205 tokens per
-question ran alone at about 14 tokens/s at the end of their batches. No answer hit the length cap.
-Spend for the whole smoke test, boot and downloads included: US$2.73 by the ledger (2.75 h); the instance stays up.
+### The plan made for the L4
 
-### Live-run plan on this instance
+The live run then moved to the L40S, so these numbers were not used.
 
 The learner answers one question at a time (`step_window` loops and waits on every `/run`), while the smoke test sent
-10 at once. Starting mix: the token policy's 5-fold picks (deep 69.6%, forced_code 17.3%, vote 7.4%, forced_rules 3.1%,
-fast 1.4%, tools 0.7%, self_check 0.6%) with stage 1's 25% always-deep slice, so deep is about 77% of runs.
+10 at once. These figures assume long-thinking answers for about 77% of runs; how Flotilla picks is in the model card.
 
 | | 10 at once (smoke) | one at a time (learner as written, estimate) |
 |---|---|---|
@@ -136,7 +109,8 @@ fast 1.4%, tools 0.7%, self_check 0.6%) with stage 1's 25% always-deep slice, so
 | what US$164 (live limit minus spend so far) buys | about 5,500 questions: the whole 5,000-question stream (about US$148, 6.3 days) | about 2,600 questions in about 7 days; the stream would need about US$316 |
 
 One-at-a-time latency is estimated from the smoke tokens at the about 14 tokens/s a single stream got (vote at about
-800 s, its 5 samples running together). Stage 2's escalations (about 5% to vote) add about US$4 per 1,000.
+800 s, its 5 samples running together). Second answers (about 5%
+of questions) add about US$4 per 1,000.
 
 ## Budget guards
 
@@ -158,7 +132,7 @@ One-at-a-time latency is estimated from the smoke tokens at the about 14 tokens/
    and 90% of actual spend and at 100% forecast; a budget action stops the instance at 85%. AWS billing data lags up
    to a day, so this is the backstop.
 4. **Pause** whenever the run waits on you: `make pause` drains, waits for runs in flight, syncs, stops. Only the
-   disk bills while paused. It is also the learner's pause hook: at a stop, the end of stage 4 or its budget limit
+   disk bills while paused. It is also the learner's pause hook: at a stop, the end of training or its budget limit
    the learner writes `pending_decision.json` and runs `make -C /opt/flotilla-live pause` in its container, which
    files `/data/requests/pause`; `flotilla-pause.path` on the host then runs the same drain, sync and stop.
 5. **One copy only**: `make up` and `make resume` refuse if any other `Project=flotilla-live` instance exists, and
@@ -259,8 +233,8 @@ argument, a Docker env setting (Docker keeps those in its container config on di
 ## Learner and monitor
 
 `flotilla-learner.service` fetches the learner's data once, waits for the route API, then runs
-`python -m flotilla.rl.learner live --serve` (Flotilla e1d5f6c, with the learner's own defaults: `--ref-frac` 0.25 in
-stage 1, `--lam` 3e-4, deep first from stage 2) with the live limit (US$167.45) and the shared spend ledger (`--spend-ledger /data/rl/spend.json --usd-per-gpu-hour 1.861 --disk-gb 150`). `--resume` is added once `/data/rl/checkpoints/latest.joblib`
+`python -m flotilla.rl.learner live --serve` (Flotilla e1d5f6c, with the learner's own defaults), with
+the live limit (US$167.45) and the shared spend ledger (`--spend-ledger /data/rl/spend.json --usd-per-gpu-hour 1.861 --disk-gb 150`). `--resume` is added once `/data/rl/checkpoints/latest.joblib`
 exists: the first start has no checkpoint, and `Learner.restore()` fails without one. `--serve` puts `/metrics.json`
 on 127.0.0.1:9100 and the monitor page, `flotilla/rl/monitor.html` from the Flotilla checkout, on 127.0.0.1:8080.
 The page is built and tested in the Flotilla repo; this repo only runs it.
@@ -292,14 +266,14 @@ A script only; no make target runs it. With the instance up, on the instance:
 sudo /opt/flotilla-live/instance/run_smoke.sh --n 10
 ```
 
-It stops the learner, sends 10 of the forced pilot's 153 questions (spread over task types) through each of the 7
-routes, prints per route tokens/s, seconds and US$ per question, US$ per 1,000, and the same questions' GPU seconds and
+It stops the learner, sends 10 of the forced pilot's 153 questions (spread over task types) through every
+route, prints per route tokens/s, seconds and US$ per question, US$ per 1,000, and the same questions' GPU seconds and
 tokens on Fir (forced pilot for fast, tools, deep and the forced routes; run-03 for vote), writes
 `/data/smoke/<UTC>/report.json`, syncs it to S3 and stops the instance.
 
 ## Tests
 
-`tests/` (13 tests, no AWS, no GPU): every route of router_7 run by Flotilla's code against a fake vLLM, the row
+`tests/` (13 tests, no AWS, no GPU): every route run by Flotilla's code against a fake vLLM, the row
 fields against `regular_route_traces.parquet`, the GPU-time shares, draining and labels; the guard's limits by stage,
 its stop at the smoke cap, an unreadable stage, a failing check, and the real `spend.sh` and `spend.py` on a ledger
 file. Needs a Flotilla checkout at e1d5f6c or later and its requirements:
