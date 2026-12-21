@@ -27,6 +27,9 @@ the router was trained are in that repo; the clusters, releases, monitoring and 
 
 <p align="center"><img src="docs/architecture.svg" width="100%" alt="A user calls the API on Azure; it calls vLLM on AWS; Google collects metrics and holds the router policy"></p>
 
+<p align="center">Router details and benchmarks: see the Flotilla model card</p>
+<!-- link to be added -->
+
 - **AWS** runs only vLLM, on the host. It listens on localhost, behind one TLS port.
 - **Azure** (AKS, two small CPU nodes) runs the API. For each question the router picks one of 7 routes, then keeps the
   answer or runs a second route.
