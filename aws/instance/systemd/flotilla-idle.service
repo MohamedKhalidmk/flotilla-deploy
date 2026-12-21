@@ -1,0 +1,11 @@
+[Unit]
+Description=Flotilla: stop the instance after IDLE_STOP_HOURS with no runs, no learner and no smoke test
+After=network-online.target flotilla-boot.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/flotilla-live/instance/idle_watch.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

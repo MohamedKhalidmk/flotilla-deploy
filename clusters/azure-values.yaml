@@ -1,0 +1,8 @@
+# The flotilla chart on AKS: the real Qwen on AWS, the stage 3 policy from the hub on Google.
+qwen: {enabled: false}
+policy: {enabled: true}
+gateway: {tls: true, replicas: 2}
+edge: {enabled: true}
+networkPolicy: true
+flotilla:
+  env: {QWEN_MODEL: qwen_w4a16}

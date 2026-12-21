@@ -1,0 +1,29 @@
+# The runner's identity in the cluster: a ServiceAccount that may manage the flotilla namespace and nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deployer
+  namespace: flotilla
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding                          # namespace-scoped: no access to monitoring, mlflow or the cluster itself
+metadata:
+  name: deployer-admin
+  namespace: flotilla
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin                              # Kubernetes' built-in "admin of one namespace" role
+subjects:
+  - kind: ServiceAccount
+    name: deployer
+    namespace: flotilla
+---
+apiVersion: v1
+kind: Secret                               # a long-lived token for that ServiceAccount; it stays in the cluster
+metadata:
+  name: deployer-token
+  namespace: flotilla
+  annotations:
+    kubernetes.io/service-account.name: deployer
+type: kubernetes.io/service-account-token

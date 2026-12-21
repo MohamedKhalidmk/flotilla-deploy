@@ -1,0 +1,9 @@
+[Unit]
+Description=Flotilla: /data to S3 every 2 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

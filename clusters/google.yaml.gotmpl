@@ -1,0 +1,29 @@
+# Google (k3s): Prometheus and Grafana for all three clouds, MLflow with the router policy, and the hub's TLS door.
+#   QWEN=<ip>:8443 helmfile -f clusters/google.yaml.gotmpl apply
+repositories:
+  - {name: prometheus-community, url: https://prometheus-community.github.io/helm-charts}
+  - {name: community-charts, url: https://community-charts.github.io/helm-charts}
+
+helmDefaults: {wait: true, timeout: 600}
+
+releases:
+  - name: monitoring
+    namespace: monitoring
+    chart: prometheus-community/kube-prometheus-stack
+    version: 94.6.0
+    values:
+      - ../monitoring/values.yaml.gotmpl
+      - google-monitoring.yaml.gotmpl
+
+  - name: mlflow
+    namespace: mlflow
+    chart: community-charts/mlflow
+    version: 1.11.7
+    values:
+      - ../mlflow/values.yaml
+
+  - name: hub
+    namespace: hub
+    chart: ../helm/hub
+    values:
+      - serviceType: {{ env "HUB_SERVICE" | default "LoadBalancer" }}

@@ -1,0 +1,4 @@
+caddyImage: caddy:2.10.2-alpine
+prometheus: monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+mlflow: mlflow.mlflow.svc:80
+serviceType: LoadBalancer            # k3s opens port 8443 on the VM; the cloud firewall decides who reaches it

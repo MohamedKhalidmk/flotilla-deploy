@@ -1,0 +1,764 @@
+{
+ "summary": {
+  "questions": 60,
+  "right": 56,
+  "accuracy": 93.3,
+  "interval_95": [
+   84.1,
+   97.4
+  ],
+  "by_type": {
+   "math": "20/20",
+   "instruction": "19/20",
+   "science_mc": "17/20"
+  },
+  "failed_requests": 0,
+  "escalated": 23,
+  "minutes": 25.3
+ },
+ "rows": [
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.0726,
+   "tokens_out": 5546,
+   "seconds": 172.3
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.0707,
+   "tokens_out": 7215,
+   "seconds": 224.213
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.106,
+   "tokens_out": 3551,
+   "seconds": 109.905
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.1187,
+   "tokens_out": 8556,
+   "seconds": 267.232
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.175,
+   "tokens_out": 3152,
+   "seconds": 99.247
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.1176,
+   "tokens_out": 1789,
+   "seconds": 55.657
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "forced_code",
+    "deep"
+   ],
+   "escalated": true,
+   "p_right": 0.0291,
+   "tokens_out": 2137,
+   "seconds": 66.083
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.1318,
+   "tokens_out": 3095,
+   "seconds": 95.926
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.0437,
+   "tokens_out": 9145,
+   "seconds": 284.29
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.0787,
+   "tokens_out": 2282,
+   "seconds": 71.38
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.1608,
+   "tokens_out": 2323,
+   "seconds": 73.057
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "self_check",
+    "deep"
+   ],
+   "escalated": true,
+   "p_right": 0.0615,
+   "tokens_out": 5944,
+   "seconds": 186.319
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.21,
+   "tokens_out": 1590,
+   "seconds": 50.035
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.1018,
+   "tokens_out": 1807,
+   "seconds": 57.81
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.056,
+   "tokens_out": 2862,
+   "seconds": 89.862
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.0508,
+   "tokens_out": 12714,
+   "seconds": 393.851
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "self_check"
+   ],
+   "escalated": true,
+   "p_right": 0.0953,
+   "tokens_out": 3217,
+   "seconds": 101.176
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "self_check",
+    "deep"
+   ],
+   "escalated": true,
+   "p_right": 0.0508,
+   "tokens_out": 3243,
+   "seconds": 101.245
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.1016,
+   "tokens_out": 4187,
+   "seconds": 130.146
+  },
+  {
+   "task_type": "math",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "self_check",
+    "forced_code"
+   ],
+   "escalated": true,
+   "p_right": 0.1118,
+   "tokens_out": 11035,
+   "seconds": 341.111
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9692,
+   "tokens_out": 3355,
+   "seconds": 101.916
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.965,
+   "tokens_out": 2500,
+   "seconds": 76.111
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.959,
+   "tokens_out": 1961,
+   "seconds": 59.656
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9391,
+   "tokens_out": 7956,
+   "seconds": 245.371
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9502,
+   "tokens_out": 6918,
+   "seconds": 213.699
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "tools"
+   ],
+   "escalated": true,
+   "p_right": 0.3037,
+   "tokens_out": 41190,
+   "seconds": 1171.615
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.8993,
+   "tokens_out": 5654,
+   "seconds": 174.444
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9661,
+   "tokens_out": 2171,
+   "seconds": 65.388
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep",
+    "forced_rules"
+   ],
+   "escalated": true,
+   "p_right": 0.461,
+   "tokens_out": 3116,
+   "seconds": 97.24
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9788,
+   "tokens_out": 1772,
+   "seconds": 55.404
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9427,
+   "tokens_out": 5617,
+   "seconds": 173.049
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9588,
+   "tokens_out": 248,
+   "seconds": 7.925
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9564,
+   "tokens_out": 5493,
+   "seconds": 169.089
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.8916,
+   "tokens_out": 9244,
+   "seconds": 289.899
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9158,
+   "tokens_out": 4419,
+   "seconds": 135.708
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9746,
+   "tokens_out": 1333,
+   "seconds": 40.835
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": false,
+   "routes": [
+    "deep",
+    "forced_rules"
+   ],
+   "escalated": true,
+   "p_right": 0.2241,
+   "tokens_out": 11470,
+   "seconds": 348.693
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9582,
+   "tokens_out": 2053,
+   "seconds": 61.942
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9831,
+   "tokens_out": 421,
+   "seconds": 12.594
+  },
+  {
+   "task_type": "instruction",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "deep"
+   ],
+   "escalated": false,
+   "p_right": 0.9743,
+   "tokens_out": 2888,
+   "seconds": 89.775
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9995,
+   "tokens_out": 482,
+   "seconds": 15.754
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9991,
+   "tokens_out": 104,
+   "seconds": 4.11
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9985,
+   "tokens_out": 181,
+   "seconds": 6.623
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9988,
+   "tokens_out": 402,
+   "seconds": 13.041
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": false,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9975,
+   "tokens_out": 1616,
+   "seconds": 51.824
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9954,
+   "tokens_out": 1039,
+   "seconds": 32.983
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9911,
+   "tokens_out": 2834,
+   "seconds": 92.366
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9942,
+   "tokens_out": 1808,
+   "seconds": 57.981
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.994,
+   "tokens_out": 1054,
+   "seconds": 34.423
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.999,
+   "tokens_out": 951,
+   "seconds": 31.327
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9995,
+   "tokens_out": 115,
+   "seconds": 3.973
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9974,
+   "tokens_out": 846,
+   "seconds": 28.12
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": false,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9987,
+   "tokens_out": 1167,
+   "seconds": 40.864
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9976,
+   "tokens_out": 683,
+   "seconds": 23.281
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9952,
+   "tokens_out": 787,
+   "seconds": 27.789
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": false,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9945,
+   "tokens_out": 6403,
+   "seconds": 186.822
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9972,
+   "tokens_out": 1578,
+   "seconds": 51.328
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9919,
+   "tokens_out": 1172,
+   "seconds": 39.194
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9983,
+   "tokens_out": 172,
+   "seconds": 7.029
+  },
+  {
+   "task_type": "science_mc",
+   "status": 200,
+   "correct": true,
+   "routes": [
+    "tools"
+   ],
+   "escalated": false,
+   "p_right": 0.9988,
+   "tokens_out": 425,
+   "seconds": 13.683
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+# The GPU server's only open port besides SSH: 8443, TLS, client certificates required. vLLM itself stays on localhost.
+{
+	admin off
+	auto_https off
+	servers {
+		strict_sni_host insecure_off # Prometheus calls the address, not the name; one site and one authority here
+	}
+}
+:8443 {
+	tls /certs/tls.crt /certs/tls.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /certs/ca.crt
+		}
+	}
+	@model path /v1/models /v1/chat/completions /metrics
+	handle @model {
+		reverse_proxy 127.0.0.1:8001
+	}
+	@machine path /gpu/metrics /guard/metrics
+	handle @machine {
+		reverse_proxy 127.0.0.1:9400
+	}
+	handle {
+		respond 403
+	}
+}

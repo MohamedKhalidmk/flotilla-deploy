@@ -1,0 +1,59 @@
+# kube-prometheus-stack, trimmed for a small CPU cluster: Prometheus, Grafana, kube-state-metrics, node-exporter.
+# A .gotmpl values file so helmfile can paste the dashboard JSON in (see the end).
+
+alertmanager:
+  enabled: false                          # no alert routing yet
+
+defaultRules:
+  create: false                           # no built-in alert rules (nothing would receive them)
+
+kubeControllerManager: {enabled: false}   # k3s runs these inside one process; they cannot be scraped separately
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}
+
+prometheus:
+  prometheusSpec:
+    retention: 1d                         # keep one day of metrics; no persistent volume
+    scrapeInterval: 15s                   # how often every target is read
+    serviceMonitorSelectorNilUsesHelmValues: false   # read every ServiceMonitor, not only this release's
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 1Gi}
+  additionalServiceMonitors:              # the ServiceMonitor for the Flotilla API
+    - name: flotilla
+      selector:
+        matchLabels: {app: flotilla}      # the flotilla Service's label
+      namespaceSelector:
+        matchNames: [flotilla]            # the namespace the flotilla release lives in
+      endpoints:
+        - port: http                      # the Service's named port
+          path: /metrics
+          interval: 15s
+
+kube-state-metrics:                       # pod and HPA counts for the dashboard
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+
+prometheus-node-exporter:                 # node CPU and memory
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+
+grafana:
+  defaultDashboardsEnabled: false         # only our dashboard, to keep it small
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+  dashboardProviders:                     # where Grafana loads dashboards from
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: default
+          folder: Flotilla
+          type: file
+          options:
+            path: /var/lib/grafana/dashboards/default
+  dashboards:
+    default:
+      flotilla:                           # monitoring/flotilla-dashboard.json, pasted in by helmfile
+        json: |
+{{ readFile "flotilla-dashboard.json" | indent 10 }}

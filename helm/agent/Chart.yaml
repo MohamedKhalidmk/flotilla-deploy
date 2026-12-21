@@ -1,0 +1,4 @@
+apiVersion: v2
+name: agent
+description: Prometheus in agent mode - reads this cluster's metrics and writes them to the hub
+version: 0.1.0

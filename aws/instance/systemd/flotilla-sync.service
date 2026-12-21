@@ -1,0 +1,7 @@
+[Unit]
+Description=Flotilla: /data to S3
+
+[Service]
+Type=oneshot
+ExecStart=/opt/flotilla-live/instance/sync.sh
+TimeoutStartSec=300

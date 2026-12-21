@@ -1,0 +1,33 @@
+# The local stack: a fake Qwen and the Flotilla API, each in its own container on one private network.
+# Start: docker compose up --build    Stop: docker compose down
+
+services:
+  # The model server. Here the fake (same address and reply shape as vLLM); later the real vLLM image.
+  qwen:
+    build: ./dev/fake_qwen                     # image built from dev/fake_qwen/Dockerfile
+    ports:
+      - "8001:8001"                            # host port : container port, so you can curl it from your machine
+    healthcheck:                               # Docker calls this to decide "healthy"; the slim image has no curl
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s                             # check every 5 s
+      timeout: 3s                              # a check slower than this counts as failed
+      retries: 5                               # unhealthy after 5 failed checks in a row
+
+  # The Flotilla API (service/ in the Flotilla repo).
+  flotilla:
+    build:
+      context: ${FLOTILLA_DIR:-../Flotilla}    # the Flotilla checkout; set FLOTILLA_DIR if it lives elsewhere
+      dockerfile: Dockerfile                   # Flotilla's own Dockerfile (copies only service/)
+    ports:
+      - "8000:8000"                            # the API on your machine at localhost:8000
+    environment:
+      QWEN_URL: http://qwen:8001/v1            # containers reach each other by service name, not localhost
+      QWEN_MODEL: qwen                         # the model name sent with every request
+    depends_on:
+      qwen:
+        condition: service_healthy             # start only once qwen's healthcheck passes
+    healthcheck:                               # healthy only when /ready is 200, i.e. Qwen answers /v1/models
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

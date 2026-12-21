@@ -1,0 +1,6 @@
+[Unit]
+Description=Flotilla: tick the shared spend ledger (flotilla.rl.spend, /data/rl/spend.json)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/flotilla-live/instance/spend.sh tick

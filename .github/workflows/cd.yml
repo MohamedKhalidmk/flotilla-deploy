@@ -1,0 +1,35 @@
+# CD: release a flotilla-api image tag to AKS with ops/release.sh (canary, promote, or automatic rollback).
+name: cd
+
+on:
+  workflow_dispatch:                       # by hand: Actions tab, "cd", Run workflow, enter a tag
+    inputs:
+      tag:
+        description: flotilla-api image tag on ghcr.io (a Flotilla short commit)
+        required: true
+  repository_dispatch:                     # from Flotilla's CI after it pushes a new image
+    types: [new-image]                     # payload: {"tag": "<short commit>"}
+  push:                                    # only so GitHub lists this file before it reaches main; the job skips on push
+    paths: [".github/workflows/cd.yml"]
+
+concurrency:                               # one deploy at a time; a second one waits instead of racing
+  group: cd-flotilla
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'push'        # never deploy on a push
+    runs-on: [self-hosted, flotilla-k3s]   # the runner on the Google VM: its address may reach the AKS API
+    env:
+      TAG: ${{ inputs.tag || github.event.client_payload.tag }}   # whichever trigger supplied it
+      KUBECONFIG: /home/ghrunner/.kube/azure   # the deployer account: admin of namespace flotilla, nothing else
+    steps:
+      - uses: actions/checkout@v4          # this repo at the commit being deployed (the chart lives here)
+
+      - name: Release                      # rolls itself back on any failure, and the run then fails
+        run: ops/release.sh "$TAG"
+
+      - name: Record the result            # the release history, in the run's summary page
+        if: always()
+        run: |
+          { echo '```'; helm -n flotilla history flotilla --max 5; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

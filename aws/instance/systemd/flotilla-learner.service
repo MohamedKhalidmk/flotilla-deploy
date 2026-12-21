@@ -1,0 +1,18 @@
+[Unit]
+Description=Flotilla: learner (flotilla.rl.learner live), metrics on 127.0.0.1:9100, monitor page on 127.0.0.1:8080
+After=flotilla-api.service docker.service
+Requires=docker.service
+
+[Service]
+ExecStartPre=/opt/flotilla-live/instance/fetch_learner_data.sh
+ExecStartPre=/opt/flotilla-live/instance/clear_orphans.sh
+ExecStartPre=/opt/flotilla-live/instance/wait_api.sh
+ExecStartPre=-/usr/bin/docker rm -f flotilla-learner
+ExecStart=/opt/flotilla-live/instance/start_learner.sh
+ExecStop=/usr/bin/docker stop -t 60 flotilla-learner
+Restart=on-failure
+RestartSec=120
+TimeoutStartSec=4200
+
+[Install]
+WantedBy=multi-user.target

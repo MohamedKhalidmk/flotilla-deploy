@@ -1,0 +1,127 @@
+# The Flotilla API: one Deployment per track (stable, and canary when it is on), each behind its own Service.
+{{- $v := .Values }}
+{{- $tracks := list (dict "name" "flotilla" "tag" $v.flotilla.tag "on" true "env" dict) }}
+{{- $tracks = append $tracks (dict "name" "flotilla-canary" "tag" $v.canary.tag "on" $v.canary.enabled "env" $v.canary.env) }}
+{{- range $t := $tracks }}
+{{- if $t.on }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $t.name }}
+spec:
+  {{- if or (eq $t.name "flotilla-canary") (not $v.autoscaler.enabled) }}
+  replicas: {{ eq $t.name "flotilla-canary" | ternary 1 $v.flotilla.replicas }}   # the autoscaler owns the stable count
+  {{- end }}
+  progressDeadlineSeconds: {{ $v.flotilla.progressDeadlineSeconds }}
+  selector:
+    matchLabels: {app: {{ $t.name }}}
+  strategy:
+    type: RollingUpdate                            # replace copies a few at a time, not all at once
+    rollingUpdate:
+      maxUnavailable: 0                            # never go below the wanted count during an update
+      maxSurge: 1                                  # start one new copy at a time, before stopping an old one
+  template:
+    metadata:
+      labels: {app: {{ $t.name }}, part: api}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "{{ $v.flotilla.port }}"}
+    spec:
+      automountServiceAccountToken: false          # nothing in the pod may talk to Kubernetes
+      # the wait before stopping, plus the longest answer: a copy finishes every question it has
+      terminationGracePeriodSeconds: {{ add $v.flotilla.drainSeconds $v.flotilla.answerTimeoutSeconds 30 }}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      {{- with $v.imagePullSecrets }}
+      imagePullSecrets:                            # the token for the private ghcr.io images
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      topologySpreadConstraints:                   # copies on different nodes when there is room
+        - {maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: {{ $t.name }}}}}
+      {{- if $v.policy.enabled }}
+      initContainers:
+        - name: policy                             # the router policy from the MLflow registry, checked by its hash
+          image: "{{ $v.flotilla.image }}:{{ $t.tag }}"
+          command: ["python", "/scripts/fetch_policy.py"]
+          env:
+            - {name: MLFLOW_URL, value: "http://gateway:5000"}
+            - {name: MODEL, value: {{ $v.policy.model | quote }}}
+            - {name: ALIAS, value: {{ $v.policy.alias | quote }}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: policy, mountPath: /policy}
+            - {name: scripts, mountPath: /scripts}
+      {{- end }}
+      containers:
+        - name: flotilla
+          image: "{{ $v.flotilla.image }}:{{ $t.tag }}"
+          imagePullPolicy: {{ $v.flotilla.pullPolicy }}
+          {{- if $v.policy.enabled }}
+          command: ["sh", "-c", "POLICY_VERSION=$(cat /policy/version) exec uvicorn service.app:app --host 0.0.0.0 --port {{ $v.flotilla.port }} --timeout-graceful-shutdown {{ $v.flotilla.answerTimeoutSeconds }}"]
+          {{- end }}
+          env:                                     # no secret here: tool programs can read this environment
+            - {name: QWEN_URL, value: "http://gateway:8001/v1"}
+            - {name: ANSWER_TIMEOUT_S, value: "{{ $v.flotilla.answerTimeoutSeconds }}"}
+            {{- if $v.policy.enabled }}
+            - {name: POLICY_PATH, value: /policy/policy.joblib}
+            {{- end }}
+            {{- range $k, $x := merge (dict) $t.env $v.flotilla.env }}
+            - {name: {{ $k }}, value: {{ $x | quote }}}
+            {{- end }}
+          ports:
+            - containerPort: {{ $v.flotilla.port }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          startupProbe:                            # loading the encoder and the policy takes a while on a small CPU
+            httpGet: {path: /health, port: {{ $v.flotilla.port }}}
+            periodSeconds: 3
+            failureThreshold: 60
+          livenessProbe:                           # restart the container if /health stops answering
+            httpGet: {path: /health, port: {{ $v.flotilla.port }}}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:                          # send traffic only while /ready is 200 (Qwen reachable)
+            httpGet: {path: /ready, port: {{ $v.flotilla.port }}}
+            periodSeconds: 5
+            timeoutSeconds: 5
+          lifecycle:
+            preStop:                               # on stop, wait before shutting down: no request hits a closed pod
+              exec: {command: ["sleep", "{{ $v.flotilla.drainSeconds }}"]}
+          resources:                               # requests and limits from values.yaml
+            {{- toYaml $v.flotilla.resources | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if $v.policy.enabled }}
+            - {name: policy, mountPath: /policy, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+        {{- if $v.policy.enabled }}
+        - name: policy
+          emptyDir: {sizeLimit: 64Mi}
+        - name: scripts
+          configMap: {name: flotilla-scripts}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $t.name }}
+  labels: {app: {{ $t.name }}}                     # the single-cluster ServiceMonitor finds it by this label
+spec:
+  selector: {app: {{ $t.name }}}
+  ports:
+    - name: http                                   # named, so the ServiceMonitor can scrape /metrics on it
+      port: {{ $v.flotilla.port }}
+      targetPort: {{ $v.flotilla.port }}
+{{- end }}
+{{- end }}
+{{- if .Values.policy.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flotilla-scripts
+data:
+  fetch_policy.py: |
+{{ .Files.Get "files/fetch_policy.py" | indent 4 }}
+{{- end }}

@@ -1,0 +1,100 @@
+# The way out of the cluster: plain HTTP inside, TLS with a client certificate outside. Only this pod holds the
+# certificate, so the API pods (which run programs a model wrote) hold no secret at all.
+#   :8001  Qwen (AWS)      :5000  MLflow (Google)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway
+data:
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+      servers {
+        metrics
+      }
+    }
+    (tls_out) {
+      transport http {
+        tls
+        tls_client_auth /certs/tls.crt /certs/tls.key
+        tls_trust_pool file /certs/ca.crt
+        tls_server_name {args[0]}
+        dial_timeout 5s
+        keepalive 60s
+      }
+    }
+    :8001 {
+      reverse_proxy {{ .Values.gateway.qwen }} {
+        {{- if .Values.gateway.tls }}
+        header_up Host qwen.flotilla.internal
+        import tls_out qwen.flotilla.internal
+        {{- end }}
+        lb_try_duration 5s
+      }
+    }
+    {{- if .Values.policy.enabled }}
+    :5000 {
+      reverse_proxy {{ .Values.gateway.hub }} {
+        {{- if .Values.gateway.tls }}
+        header_up Host hub.flotilla.internal
+        import tls_out hub.flotilla.internal
+        {{- end }}
+      }
+    }
+    {{- end }}
+    :9180 {
+      metrics /metrics
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels: {app: gateway}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata:
+      labels: {app: gateway}
+      annotations:
+        checksum/config: {{ toYaml .Values.gateway | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9180"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ add .Values.flotilla.answerTimeoutSeconds 30 }}
+      securityContext: {runAsNonRoot: true, runAsUser: 10002, fsGroup: 10002, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: caddy
+          image: {{ .Values.caddyImage }}
+          command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+          env: [{name: XDG_DATA_HOME, value: /tmp}, {name: XDG_CONFIG_HOME, value: /tmp}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}}   # the caddy binary does not start without it
+          readinessProbe: {tcpSocket: {port: 8001}, periodSeconds: 3}
+          lifecycle: {preStop: {exec: {command: ["sleep", "10"]}}}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/caddy}
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.gateway.tls }}
+            - {name: certs, mountPath: /certs, readOnly: true}
+            {{- end }}
+      volumes:
+        - {name: config, configMap: {name: gateway}}
+        - {name: tmp, emptyDir: {}}
+        {{- if .Values.gateway.tls }}
+        - {name: certs, secret: {secretName: client-tls, defaultMode: 0440}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector: {app: gateway}
+  ports:
+    - {name: qwen, port: 8001}
+    - {name: mlflow, port: 5000}

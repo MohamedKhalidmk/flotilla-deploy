@@ -1,0 +1,7 @@
+[Unit]
+Description=Flotilla: pause (drain, sync, stop the instance; the disk stays)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/flotilla-live/instance/pause_self.sh
+TimeoutStartSec=1200

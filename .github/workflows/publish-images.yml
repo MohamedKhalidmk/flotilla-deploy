@@ -1,0 +1,45 @@
+# Build the two images and push them to ghcr.io (private), by hand only: Actions tab, "publish-images", Run workflow.
+name: publish-images
+
+on:
+  workflow_dispatch:                       # the manual run
+    inputs:
+      flotilla_ref:                        # which Flotilla branch or commit to build the API from
+        description: Flotilla ref to build flotilla-api from
+        default: service-metrics
+  push:                                    # only so GitHub registers this file; the job below skips on push
+    paths: [".github/workflows/publish-images.yml"]
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch'   # never publish on a push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read                       # read this repo
+      packages: write                      # push to ghcr.io with the built-in GITHUB_TOKEN; no stored secret
+    steps:
+      - uses: actions/checkout@v4          # this repo, for dev/fake_qwen
+      - uses: actions/checkout@v4          # Flotilla (public) at the chosen ref, for its Dockerfile and service/
+        with:
+          repository: MohamedKhalidmk/Flotilla
+          ref: ${{ inputs.flotilla_ref }}
+          path: flotilla
+
+      - name: Log in to ghcr.io            # GitHub's own token for this run, gone when the run ends
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push flotilla-api  # tagged with Flotilla's short commit and latest
+        run: |
+          IMAGE=ghcr.io/mohamedkhalidmk/flotilla-api
+          TAG=$(git -C flotilla rev-parse --short=7 HEAD)
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" --label org.opencontainers.image.source=https://github.com/${{ github.repository }} flotilla
+          docker push "$IMAGE:$TAG" && docker push "$IMAGE:latest"
+          echo "flotilla-api: $IMAGE:$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and push fake-qwen     # tagged with this repo's short commit and latest
+        run: |
+          IMAGE=ghcr.io/mohamedkhalidmk/fake-qwen
+          TAG=${GITHUB_SHA::7}
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" --label org.opencontainers.image.source=https://github.com/${{ github.repository }} dev/fake_qwen
+          docker push "$IMAGE:$TAG" && docker push "$IMAGE:latest"
+          echo "fake-qwen: $IMAGE:$TAG" >> "$GITHUB_STEP_SUMMARY"

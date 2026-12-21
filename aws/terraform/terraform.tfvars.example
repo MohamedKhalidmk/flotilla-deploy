@@ -1,0 +1,8 @@
+# cp terraform.tfvars.example terraform.tfvars (gitignored), then edit.
+# Chosen: on-demand g6.2xlarge (L4) in us-east-1 (on-demand G quota 14 vCPU; spot quota 0 there); l40s when g6e capacity returns.
+region      = "us-east-1"
+gpu_profile = "l4"
+use_spot    = false
+alert_email = "you@example.com"
+# Fallback, spot in us-west-2 (spot G quota 48 vCPU): set region = "us-west-2" and use_spot = true.
+# ssh_allowed_cidr is filled by make up from your current IP.

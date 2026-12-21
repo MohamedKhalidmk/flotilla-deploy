@@ -1,0 +1,68 @@
+# Every number and name the templates use. Change them here or with --set on helm install/upgrade.
+
+imagePullSecrets:                    # the images on ghcr.io are private; this Secret holds a read-only token
+  - name: ghcr-pull                  # made outside the chart: kubectl create secret docker-registry ghcr-pull ...
+
+qwen:                                # the fake model server from dev/fake_qwen; off when the real one is remote
+  enabled: true
+  image: ghcr.io/mohamedkhalidmk/fake-qwen
+  tag: "027dd2a"                     # the flotilla-deploy commit it was built from (publish-images workflow)
+  pullPolicy: IfNotPresent           # pull once per node, then reuse
+  replicas: 1                        # one copy is enough for a fake
+  port: 8001                         # the port it listens on, inside and as a Service
+  model: qwen                        # the model name it lists on /v1/models
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 128Mi}
+
+flotilla:                            # the Flotilla API
+  image: ghcr.io/mohamedkhalidmk/flotilla-api
+  tag: "f7e2485"                     # the Flotilla commit it was built from (service-stage3)
+  pullPolicy: IfNotPresent
+  replicas: 2                        # copies when the autoscaler is off; with it on, it keeps min to max
+  port: 8000
+  drainSeconds: 10                   # a stopping copy keeps serving this long, so the Service drops it first
+  answerTimeoutSeconds: 1800         # the longest a question may take; a stopping copy waits this long for its last one
+  progressDeadlineSeconds: 240       # a release that is not ready by then has failed
+  env:                               # environment variables for every copy (never a secret)
+    QWEN_MODEL: qwen
+    MAX_TOKENS: "0"                  # per model call; 0 keeps each route's own limit
+  resources:                         # what each copy asks for (requests) and may never pass (limits)
+    requests:
+      cpu: 250m                      # the autoscaler's 70% is measured against this
+      memory: 900Mi                  # the question encoder and its library take most of it
+    limits:
+      cpu: "1"
+      memory: 3Gi                    # a tool program may use 2 GiB
+
+policy:                              # the stage 3 router policy, from the MLflow registry
+  enabled: false                     # off: every question takes one plain Deep call
+  model: flotilla-router
+  alias: production
+
+gateway:                             # the way out to the other clouds
+  replicas: 1
+  qwen: qwen:8001                    # host:port of the model server; the fake in this namespace by default
+  hub: hub:8443                      # host:port of the hub (MLflow)
+  tls: false                         # on: TLS with the client certificate in the client-tls secret
+
+edge:                                # the front door: TLS, client certificates, address list
+  enabled: false
+  replicas: 2
+  serviceType: LoadBalancer
+  allowedIps: []                     # who may call the API
+
+canary:                              # a second version that gets a share of the traffic (needs the edge)
+  enabled: false
+  tag: ""
+  percent: 10                        # 50, 33, 25, 20, 10, 5 ...: one request in 100/percent; 0 sends none
+  env: {}
+
+networkPolicy: false                 # on where the cluster enforces policies (AKS with Cilium, kind)
+caddyImage: caddy:2.10.2-alpine
+
+autoscaler:                          # the HorizontalPodAutoscaler for flotilla
+  enabled: true                      # on: the autoscaler owns the number of copies
+  minReplicas: 2                     # never fewer copies than this
+  maxReplicas: 5                     # never more
+  cpuTarget: 70                      # add copies when average CPU passes 70% of the request

@@ -1,0 +1,87 @@
+# Keeps nothing here: every sample goes to the Google Prometheus over TLS. A short outage is buffered and sent later.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: metrics-agent
+rules:
+  - {apiGroups: [""], resources: [nodes, nodes/metrics, pods], verbs: [get, list, watch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: metrics-agent
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: metrics-agent}
+subjects:
+  - {kind: ServiceAccount, name: agent, namespace: {{ .Release.Namespace }}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      external_labels: {cloud: {{ .Values.cloud }}}
+    remote_write:
+      - url: https://{{ .Values.hub }}/api/v1/write
+        tls_config: {ca_file: /certs/ca.crt, cert_file: /certs/tls.crt, key_file: /certs/tls.key, server_name: hub.flotilla.internal}
+    scrape_configs:
+      - job_name: pods                             # every pod of this namespace that asks to be read
+        kubernetes_sd_configs: [{role: pod, namespaces: {own_namespace: true}}]
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape], action: keep, regex: "true"}
+          - {source_labels: [__meta_kubernetes_pod_phase], action: drop, regex: Succeeded|Failed}
+          - {source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port], separator: ":", target_label: __address__}
+          - {source_labels: [__meta_kubernetes_pod_label_app], target_label: app}
+          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+      - job_name: state                            # wanted and ready copies, from kube-state-metrics
+        static_configs: [{targets: [kube-state-metrics:8080]}]
+        metric_relabel_configs:
+          - {source_labels: [__name__], action: keep, regex: "kube_deployment_(status_replicas_available|status_replicas_updated|spec_replicas)|kube_horizontalpodautoscaler_status_desired_replicas|kube_pod_container_resource_requests|kube_pod_container_status_restarts_total"}
+      - job_name: cpu                              # CPU and memory of the containers
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        scrape_interval: 15s
+        authorization: {credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token}
+        tls_config: {insecure_skip_verify: true}   # the kubelet's certificate is self-signed; the traffic stays in the cluster
+        kubernetes_sd_configs: [{role: node}]
+        metric_relabel_configs:
+          - {source_labels: [__name__], action: keep, regex: "container_cpu_usage_seconds_total|container_memory_working_set_bytes"}
+          - {source_labels: [namespace], action: keep, regex: {{ .Release.Namespace }}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: agent}
+  template:
+    metadata:
+      labels: {app: agent}
+      annotations: {checksum/config: {{ toYaml .Values | sha256sum }}}
+    spec:
+      serviceAccountName: agent
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, fsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: prometheus
+          image: {{ .Values.image }}
+          args: ["--agent", "--config.file=/etc/prometheus/prometheus.yml", "--storage.agent.path=/data"]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus}
+            - {name: data, mountPath: /data}
+            - {name: certs, mountPath: /certs, readOnly: true}
+      volumes:
+        - {name: config, configMap: {name: agent}}
+        - {name: data, emptyDir: {}}
+        - {name: certs, secret: {secretName: client-tls, defaultMode: 0440}}

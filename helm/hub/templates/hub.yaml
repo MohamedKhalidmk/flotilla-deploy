@@ -1,0 +1,79 @@
+# TLS with client certificates on 8443. Other clouds may do two things here: write metrics, and read the registry.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hub
+data:
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+      servers {
+        strict_sni_host insecure_off
+      }
+    }
+    :8443 {
+      tls /certs/tls.crt /certs/tls.key {
+        client_auth {
+          mode require_and_verify
+          trust_pool file /certs/ca.crt
+        }
+      }
+      handle /api/v1/write {
+        reverse_proxy {{ .Values.prometheus }}
+      }
+      @read {
+        method GET
+        path /api/2.0/mlflow/registered-models/alias /api/2.0/mlflow-artifacts/artifacts/*
+      }
+      handle @read {
+        reverse_proxy {{ .Values.mlflow }} {
+          header_up Host localhost
+        }
+      }
+      handle {
+        respond 403
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: hub}
+  template:
+    metadata:
+      labels: {app: hub}
+      annotations: {checksum/config: {{ toYaml .Values | sha256sum }}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10002, fsGroup: 10002, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: caddy
+          image: {{ .Values.caddyImage }}
+          command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+          env: [{name: XDG_DATA_HOME, value: /tmp}, {name: XDG_CONFIG_HOME, value: /tmp}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}}   # the caddy binary does not start without it
+          readinessProbe: {tcpSocket: {port: 8443}, periodSeconds: 3}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 256Mi}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/caddy}
+            - {name: tmp, mountPath: /tmp}
+            - {name: certs, mountPath: /certs, readOnly: true}
+      volumes:
+        - {name: config, configMap: {name: hub}}
+        - {name: tmp, emptyDir: {}}
+        - {name: certs, secret: {secretName: edge-tls, defaultMode: 0440}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub
+spec:
+  type: {{ .Values.serviceType }}
+  selector: {app: hub}
+  ports:
+    - {name: https, port: 8443}

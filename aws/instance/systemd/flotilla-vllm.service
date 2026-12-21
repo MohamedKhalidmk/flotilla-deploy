@@ -1,0 +1,14 @@
+[Unit]
+Description=Flotilla: vLLM serving qwen_w4a16 on 127.0.0.1:8001
+After=flotilla-weights.service docker.service
+Requires=flotilla-weights.service docker.service
+
+[Service]
+ExecStartPre=-/usr/bin/docker rm -f vllm
+ExecStart=/opt/flotilla-live/instance/start_vllm.sh
+ExecStop=/usr/bin/docker stop -t 30 vllm
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

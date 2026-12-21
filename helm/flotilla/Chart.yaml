@@ -1,0 +1,7 @@
+# The chart's identity card: name, what it is, and its version.
+apiVersion: v2                       # Helm 3+ chart format
+name: flotilla
+description: The Flotilla API and a model server (the fake Qwen for now) on Kubernetes
+type: application                    # installs things (a "library" chart would only share templates)
+version: 0.1.0                       # the chart's own version; bump it when the templates change
+appVersion: "0.1"                    # the version of the app it deploys (the image tags below)

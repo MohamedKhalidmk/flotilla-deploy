@@ -1,0 +1,34 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# aws/: terraform state and settings (tfvars holds the alert email), downloaded traces and smoke results
+aws/terraform/.terraform/
+aws/terraform/.terraform.lock.hcl
+aws/terraform/terraform.tfstate*
+aws/terraform/terraform.tfvars
+aws/traces/
+aws/smoke/results/
+aws/terraform/*.tfvars
+aws/terraform/terraform.tfstate.d/
+aws/.stack
+
+# Terraform
+terraform.tfvars
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Local make settings (your gcloud account)
+Makefile.local
+
+# Any stack's state and settings, certificates, load test questions and raw results
+**/.terraform/
+*.tfplan
+*.tfvars
+certs/
+loadtest/questions.json
+loadtest/out/
+clusters/e2e-values.yaml
+clusters/e2e.yaml.gotmpl
+loadtest/accuracy.json

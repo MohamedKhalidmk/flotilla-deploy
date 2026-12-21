@@ -1,0 +1,3 @@
+# Only app.py goes into the image.
+*
+!app.py

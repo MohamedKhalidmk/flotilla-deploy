@@ -1,0 +1,14 @@
+[Unit]
+Description=Flotilla: route API (7 routes) on 127.0.0.1:8000
+After=flotilla-vllm.service flotilla-boot.service docker.service
+Requires=docker.service
+
+[Service]
+ExecStartPre=-/usr/bin/docker rm -f flotilla-api
+ExecStart=/opt/flotilla-live/instance/start_api.sh
+ExecStop=/usr/bin/docker stop -t 60 flotilla-api
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

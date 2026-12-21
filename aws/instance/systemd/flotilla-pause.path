@@ -1,0 +1,8 @@
+[Unit]
+Description=Flotilla: a pause request from the learner (make pause inside its container)
+
+[Path]
+PathExists=/data/requests/pause
+
+[Install]
+WantedBy=multi-user.target

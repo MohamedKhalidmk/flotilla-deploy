@@ -1,0 +1,4 @@
+apiVersion: v2
+name: hub
+description: The TLS door of the Google cluster - metrics in, router policy out
+version: 0.1.0

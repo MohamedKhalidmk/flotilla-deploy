@@ -1,0 +1,46 @@
+# A load generator inside the cluster: N threads POST /answer to the flotilla Service for D seconds, then print the
+# count of each status and of connection errors. Run: kubectl -n flotilla apply -f tests/load-job.yaml
+# (edit NAME, THREADS and SECONDS below; delete the Job before running it again).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load
+spec:
+  backoffLimit: 0                         # run once; a failure is a result, not something to retry
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets: [{name: ghcr-pull}]
+      containers:
+        - name: load
+          image: ghcr.io/mohamedkhalidmk/fake-qwen:027dd2a   # any image with Python; this one is already on the node
+          env:
+            - {name: THREADS, value: "4"}
+            - {name: SECONDS, value: "90"}
+          command: ["python", "-c"]
+          args:
+            - |
+              import collections, json, os, threading, time, urllib.request
+              url, n, dur = "http://flotilla:8000/answer", int(os.environ["THREADS"]), float(os.environ["SECONDS"])
+              body = json.dumps({"question": "What is 6 times 7?"}).encode()
+              counts, lock, end = collections.Counter(), threading.Lock(), time.time() + dur
+              def work():
+                  while time.time() < end:
+                      req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+                      try:
+                          with urllib.request.urlopen(req, timeout=10) as r:
+                              key = f"{r.status} answer={json.loads(r.read())['answer']}"
+                      except urllib.error.HTTPError as e:
+                          key = f"{e.code}"
+                      except Exception as e:
+                          key = f"error {type(e).__name__}"
+                      with lock:
+                          counts[key] += 1
+              ts = [threading.Thread(target=work) for _ in range(n)]
+              [t.start() for t in ts]; [t.join() for t in ts]
+              total = sum(counts.values())
+              failed = sum(v for k, v in counts.items() if not k.startswith("200 answer=42"))
+              print(f"requests {total} in {dur:.0f} s, failed {failed}: {dict(counts)}")
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "1", memory: 128Mi}

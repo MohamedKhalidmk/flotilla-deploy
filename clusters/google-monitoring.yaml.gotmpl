@@ -1,0 +1,34 @@
+# On top of monitoring/values.yaml.gotmpl: take metrics from Azure, read the GPU server on AWS, keep a week.
+prometheus:
+  additionalServiceMonitors: []
+  prometheusSpec:
+    enableRemoteWriteReceiver: true
+    retention: 7d
+    secrets: [client-tls]
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 5Gi}}
+    additionalScrapeConfigs:
+      {{- range $job, $path := dict "vllm" "/metrics" "gpu" "/gpu/metrics" "guard" "/guard/metrics" }}
+      - job_name: {{ $job }}
+        scheme: https
+        metrics_path: {{ $path }}
+        scrape_interval: 5s
+        tls_config:
+          ca_file: /etc/prometheus/secrets/client-tls/ca.crt
+          cert_file: /etc/prometheus/secrets/client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/client-tls/tls.key
+          server_name: qwen.flotilla.internal
+        static_configs:
+          - targets: [{{ requiredEnv "QWEN" | quote }}]
+            labels: {cloud: aws}
+      {{- end }}
+
+# Look without a login: Grafana has no public port here, only a port-forward from an admin's machine reaches it.
+grafana:
+  grafana.ini:
+    auth.anonymous: {enabled: true, org_role: Viewer}
+    security: {allow_embedding: true}
+    users: {default_theme: light}

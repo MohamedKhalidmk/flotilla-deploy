@@ -1,0 +1,21 @@
+{{- if .Values.autoscaler.enabled }}
+# The autoscaler: watches flotilla's average CPU and changes its number of copies between min and max.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: flotilla
+spec:
+  scaleTargetRef:                                  # what it scales: the flotilla Deployment
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flotilla
+  minReplicas: {{ .Values.autoscaler.minReplicas }}
+  maxReplicas: {{ .Values.autoscaler.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization                        # a share of each copy's CPU request
+          averageUtilization: {{ .Values.autoscaler.cpuTarget }}
+{{- end }}

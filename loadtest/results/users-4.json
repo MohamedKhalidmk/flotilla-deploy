@@ -1,0 +1,62 @@
+{
+ "users": 4,
+ "seconds": 630.489669654,
+ "asked": 25,
+ "failed": 0,
+ "no_answer": 0,
+ "escalated": 19,
+ "requests_per_second": 0.03965172024740627,
+ "tokens_per_second": 128.48426215207547,
+ "latency_s": {
+  "avg": 88.82923077176001,
+  "med": 75.022300802,
+  "p(95)": 175.86929911139993,
+  "p(99)": 212.0349090029599,
+  "max": 221.80230893
+ },
+ "client_to_api_ms": {
+  "med": 70.85699400000158,
+  "p95": 75.77609999999841
+ },
+ "server": {
+  "time_to_first_token_s": {
+   "p50": 0.247,
+   "p95": 0.496,
+   "p99": 0.897
+  },
+  "tokens_per_second_written": 128.5,
+  "tokens_per_second_read": 191.5,
+  "requests_running": {
+   "avg": 3.5,
+   "max": 8.0
+  },
+  "requests_waiting_max": 0.0,
+  "gpu_percent": {
+   "avg": 99.2
+  },
+  "gpu_memory_gib_max": 41.5,
+  "gpu_watts_avg": 218.0,
+  "azure_aws_round_trip_s": {
+   "p50": 0.008,
+   "p95": 0.01,
+   "p99": 0.01
+  },
+  "router_s": {
+   "p50": 0.086,
+   "p95": 0.35,
+   "p99": 0.47
+  },
+  "api_copies_max": 2.0,
+  "first_route": {
+   "tools": 2,
+   "deep": 15
+  }
+ },
+ "usd_per_1000": 13.04,
+ "steady": {
+  "requests_per_second": 0.045,
+  "usd_per_1000": 11.47,
+  "tokens_per_second_written": 146,
+  "note": "minute 2 to the end of the asking time, without the last slow answers"
+ }
+}

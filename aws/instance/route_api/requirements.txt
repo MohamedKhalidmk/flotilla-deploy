@@ -1,0 +1,19 @@
+# Pins as Flotilla's requirements-dev.txt (service/ pins), plus what the route code imports.
+fastapi==0.166.0
+uvicorn==0.56.0
+openai==3.66.0
+pydantic==2.14.4
+sympy>=1.13
+math-verify>=0.7
+langdetect>=1.0.9
+nltk
+pyarrow>=15
+pyyaml>=6.0
+lm-eval[ifeval]
+huggingface_hub>=1.0        # smoke test: question texts from the private pool
+# the learner (flotilla/rl): policy, chain env, bge-small embeddings on CPU
+numpy
+pandas
+scikit-learn>=1.5
+joblib
+transformers

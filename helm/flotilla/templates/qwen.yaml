@@ -1,0 +1,42 @@
+{{- if .Values.qwen.enabled }}
+# The model server: a Deployment (keeps the copies running) and a Service (one stable name and address for them).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen
+spec:
+  replicas: {{ .Values.qwen.replicas }}            # how many copies to keep running
+  selector:
+    matchLabels: {app: qwen}                       # which pods this Deployment owns
+  template:                                        # the pod to make copies of
+    metadata:
+      labels: {app: qwen}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:                            # the token for the private ghcr.io images
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: qwen
+          image: "{{ .Values.qwen.image }}:{{ .Values.qwen.tag }}"
+          imagePullPolicy: {{ .Values.qwen.pullPolicy }}
+          env:
+            - {name: QWEN_MODEL, value: {{ .Values.qwen.model | quote }}}
+          ports:
+            - containerPort: {{ .Values.qwen.port }}
+          readinessProbe:                          # send traffic only once /health answers
+            httpGet: {path: /health, port: {{ .Values.qwen.port }}}
+            periodSeconds: 5
+          resources:                               # requests and limits from values.yaml
+            {{- toYaml .Values.qwen.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen                                       # other pods reach it as http://qwen:8001
+spec:
+  selector: {app: qwen}                            # forwards to pods with this label
+  ports:
+    - port: {{ .Values.qwen.port }}                # the Service's port
+      targetPort: {{ .Values.qwen.port }}          # the container's port
+{{- end }}

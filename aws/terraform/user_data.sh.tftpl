@@ -1,0 +1,45 @@
+#!/bin/bash
+# First boot only (cloud-init). Writes the settings, fetches the bundle from S3 and runs bootstrap.sh.
+# No `set -x`: nothing here may echo a secret into /var/log/cloud-init-output.log.
+set -eu
+cat > /etc/flotilla-live.env <<'EOF'
+REGION=${region}
+BUCKET=${bucket}
+PROJECT=${project}
+GPU_PROFILE=${gpu_profile}
+VLLM_IMAGE=${vllm_image}
+VLLM_ARGS="${vllm_args}"
+CONCURRENCY=${concurrency}
+OD_USD_HOUR=${od_usd_hour}
+CREDIT_USD=${credit_usd}
+LIVE_LIMIT_USD=${live_limit_usd}
+SMOKE_LIMIT_USD=${smoke_limit}
+IDLE_STOP_HOURS=${idle_hours}
+ROOT_GB=${root_gb}
+START_LEARNER=${start_learner}
+WEIGHTS_REPO=${weights_repo}
+HF_TOKEN_PARAM=${hf_token_param}
+STAGE_PARAM=${stage_param}
+FLOTILLA_REF=${flotilla_ref}
+LEARNER_DATA_REPO=${learner_repo}
+LEARNER_DATA_PATH=${learner_path}
+LEARNER_STREAM=${learner_stream}
+LEARNER_STREAM_REPO=${stream_repo}
+LEARNER_WINDOW=${learner_window}
+LEARNER_COST_UNIT=${learner_cost_unit}
+LEARNER_TOKEN_W=${learner_token_w}
+LEARNER_LAM=${learner_lam}
+LEARNER_CONCURRENCY=${learner_concurrency}
+LEARNER_TIMEOUT_S=${learner_timeout_s}
+LEARNER_CHECKPOINT_EVERY=${learner_ckpt_every}
+LEARNER_AUTO_DECIDE=${learner_auto_decide}
+KEEP_RUNNING=${keep_running}
+SERVED_NAME=qwen_w4a16
+MODEL_DIR=/data/models/qwen3.8-27b-w4a16
+DATA=/data
+EOF
+chmod 644 /etc/flotilla-live.env
+mkdir -p /opt/flotilla-live
+aws s3 cp --quiet --recursive "s3://${bucket}/bundle/" /opt/flotilla-live/ --region ${region}
+# bundle ${bundle_etag}
+bash /opt/flotilla-live/instance/bootstrap.sh

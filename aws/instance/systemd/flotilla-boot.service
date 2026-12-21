@@ -1,0 +1,11 @@
+[Unit]
+Description=Flotilla: clear the draining mark, record the instance id (every boot)
+Before=flotilla-api.service flotilla-guard.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/flotilla-live/instance/boot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+# The three clouds' setup on one throwaway cluster, against the fake Qwen (tests/e2e/run.sh). No cloud, no GPU.
+name: e2e
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  configs:                                 # one minute: every proxy config loads, under the pods' own restrictions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: tests/e2e/configs.sh
+      - run: tests/e2e/release_logic.sh
+
+  e2e:
+    needs: configs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read                       # the private flotilla-api image
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Install kind and helmfile
+        run: |
+          sudo curl -fsSLo /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 && sudo chmod +x /usr/local/bin/kind
+          curl -fsSL https://github.com/helmfile/helmfile/releases/download/v1.8.7/helmfile_1.8.7_linux_amd64.tar.gz | sudo tar -xz -C /usr/local/bin helmfile
+          helm plugin install https://github.com/databus23/helm-diff --verify=false
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: tests/e2e/run.sh
+      - name: What went wrong
+        if: failure()
+        run: |
+          kubectl cluster-info >/dev/null 2>&1 || exit 0
+          kubectl get pods -A || true
+          kubectl -n flotilla get events --sort-by=.lastTimestamp | tail -30 || true
+          for d in flotilla gateway edge agent; do echo "== $d"; kubectl -n flotilla logs "deploy/$d" --all-containers --tail=25 || true; done
+          kubectl -n hub describe pod | tail -20 || true
+          kubectl -n hub logs deploy/hub --tail=15 || true

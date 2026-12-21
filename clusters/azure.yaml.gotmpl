@@ -1,0 +1,31 @@
+# Azure (AKS): the Flotilla API, its front door, the gateway to the other clouds, and the metrics agent.
+#   QWEN=<ip>:8443 HUB=<ip>:8443 ALLOWED_IPS=<ip>,<ip> helmfile -f clusters/azure.yaml.gotmpl apply
+repositories:
+  - {name: prometheus-community, url: https://prometheus-community.github.io/helm-charts}
+
+helmDefaults: {wait: true, timeout: 420}
+
+releases:
+  - name: flotilla
+    namespace: flotilla
+    chart: ../helm/flotilla
+    values:
+      - azure-values.yaml
+      - gateway: {qwen: {{ requiredEnv "QWEN" | quote }}, hub: {{ requiredEnv "HUB" | quote }}}
+        edge: {allowedIps: [{{ requiredEnv "ALLOWED_IPS" }}]}
+
+  - name: state
+    namespace: flotilla
+    chart: prometheus-community/kube-state-metrics
+    values:
+      - fullnameOverride: kube-state-metrics
+        namespaces: flotilla
+        collectors: [deployments, horizontalpodautoscalers, pods]
+        resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+
+  - name: agent
+    namespace: flotilla
+    chart: ../helm/agent
+    needs: [flotilla/state]
+    values:
+      - hub: {{ requiredEnv "HUB" | quote }}

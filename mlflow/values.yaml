@@ -1,0 +1,37 @@
+# MLflow (community-charts/mlflow), small: one copy, SQLite and artifacts on one small volume in the cluster.
+
+replicaCount: 1                           # one server
+
+backendStore:
+  defaultSqlitePath: /mlflow/data/mlflow.db   # runs and metrics in a SQLite file on the volume (the default is in memory)
+
+artifactRoot:
+  proxiedArtifactStorage: true            # clients upload artifacts through the server; no bucket needed
+  defaultArtifactsDestination: /mlflow/data/mlartifacts   # where the server keeps them, on the same volume
+
+extraArgs:
+  workers: "1"                            # one server process (the default 4 ran past the memory limit)
+
+resources:                                # MLflow 3 needs more than 1 GiB to start (it was killed for memory at 1 GiB)
+  requests: {cpu: 100m, memory: 512Mi}
+  limits: {cpu: "1", memory: 2Gi}
+
+extraDeploy:                              # a 2 GiB volume from k3s's local-path storage
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: mlflow-data
+    spec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: local-path
+      resources:
+        requests: {storage: 2Gi}
+
+extraVolumes:                             # the volume, in the pod
+  - name: mlflow-data
+    persistentVolumeClaim:
+      claimName: mlflow-data
+
+extraVolumeMounts:                        # and where the container sees it
+  - name: mlflow-data
+    mountPath: /mlflow/data
