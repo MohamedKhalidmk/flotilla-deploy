@@ -85,9 +85,9 @@ variable "weights_repo" {
 }
 
 variable "flotilla_ref" {
-  description = "Flotilla commit (public repo) the route API, the learner and the spend ledger run: rl-token-cost at 526959f (e1d5f6c plus the token cost, dual-unit logging and monitor, and --concurrency in flotilla/rl; not merged into restructure). The smoke test of 2026-12-12 ran on e1d5f6c; the route code (flotilla/core) is the same in both. A branch name also works but is not pinned."
+  description = "Flotilla commit (public repo, main) that the route API, the learner and the spend ledger run. A branch name also works but is not pinned."
   type        = string
-  default     = "526959f2237472855c70769f7ead2b84ab5cb51b"
+  default     = "66400506c2681dbba29365f113531ac0dbcb7bce"
 }
 
 variable "vllm_image" {
