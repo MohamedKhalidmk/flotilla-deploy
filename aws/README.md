@@ -8,8 +8,7 @@ logged to the instance disk and synced to a private S3 bucket.
 the L40S from 13 to 16 December for the learner (about 78 hours), and the same L40S on 21 December as the model server of the
 three-cloud deployment (about 3.4 hours). It is stopped between runs.
 
-Router details and benchmarks: see the Flotilla model card.
-<!-- link to be added -->
+Router details and benchmarks: see the [Flotilla model card](https://github.com/MohamedKhalidmk/Flotilla/blob/main/MODEL_CARD.md).
 
 ## Plan
 
