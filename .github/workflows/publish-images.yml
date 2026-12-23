@@ -6,7 +6,7 @@ on:
     inputs:
       flotilla_ref:                        # which Flotilla branch or commit to build the API from
         description: Flotilla ref to build flotilla-api from
-        default: service-metrics
+        default: main
   push:                                    # only so GitHub registers this file; the job below skips on push
     paths: [".github/workflows/publish-images.yml"]
 

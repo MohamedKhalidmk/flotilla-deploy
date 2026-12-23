@@ -13,4 +13,4 @@ learner_timeout_s        = 7200
 learner_checkpoint_every = 25
 learner_lam              = "1.1e-05"
 learner_cost_unit        = "tokens"
-flotilla_ref       = "0e6d435fd630319830930e02f7652084515b1894"
+flotilla_ref       = "66400506c2681dbba29365f113531ac0dbcb7bce"

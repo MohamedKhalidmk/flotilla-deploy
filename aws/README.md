@@ -113,7 +113,7 @@ of questions) add about US$4 per 1,000.
 
 ## Budget guards
 
-1. **One spend ledger, shared**: `/data/rl/spend.json`, kept by Flotilla's `flotilla/rl/spend.py` (e1d5f6c):
+1. **One spend ledger, shared**: `/data/rl/spend.json`, kept by Flotilla's `flotilla/rl/spend.py`:
    running hours x US$1.861 plus the 150 GB disk (US$0.08 per GB-month) for every day since the first tick, stopped
    days included. The `flotilla-spend` timer ticks it every 60 s from boot (`spend.sh tick`); the learner reads and
    ticks the same file (`--spend-ledger /data/rl/spend.json --usd-per-gpu-hour 1.861 --disk-gb 150`), so the
@@ -215,7 +215,7 @@ Setup before `make up`: install the AWS CLI and sign in (credentials stay in `~/
 `region`, `use_spot` and `alert_email` (the example holds the chosen values). Confirm the budget alert email AWS sends.
 
 Learner inputs and code:
-- code: Flotilla pinned at `flotilla_ref` = e1d5f6c (restructure, with `flotilla/rl/spend.py`; a branch name also works, unpinned);
+- code: Flotilla pinned at `flotilla_ref`, a commit on `main` (a branch name also works, unpinned);
 - question stream: `rl_stream_5000.parquet` from the private HF dataset `mohamedkhaledmk7/flotilla-rl-stream`
   (`learner_stream_repo`, `learner_stream`);
 - `--dir`: folder `rl/` of the private HF dataset `mohamedkhaledmk7/flotilla-router-data` (HF commit f0ec962:
@@ -232,7 +232,7 @@ argument, a Docker env setting (Docker keeps those in its container config on di
 ## Learner and monitor
 
 `flotilla-learner.service` fetches the learner's data once, waits for the route API, then runs
-`python -m flotilla.rl.learner live --serve` (Flotilla e1d5f6c, with the learner's own defaults), with
+`python -m flotilla.rl.learner live --serve` (Flotilla at `flotilla_ref`, with the learner's own defaults), with
 the live limit (US$167.45) and the shared spend ledger (`--spend-ledger /data/rl/spend.json --usd-per-gpu-hour 1.861 --disk-gb 150`). `--resume` is added once `/data/rl/checkpoints/latest.joblib`
 exists: the first start has no checkpoint, and `Learner.restore()` fails without one. `--serve` puts `/metrics.json`
 on 127.0.0.1:9100 and the monitor page, `flotilla/rl/monitor.html` from the Flotilla checkout, on 127.0.0.1:8080.
@@ -275,7 +275,7 @@ tokens on Fir (forced pilot for fast, tools, deep and the forced routes; run-03 
 `tests/` (13 tests, no AWS, no GPU): every route run by Flotilla's code against a fake vLLM, the row
 fields against `regular_route_traces.parquet`, the GPU-time shares, draining and labels; the guard's limits by stage,
 its stop at the smoke cap, an unreadable stage, a failing check, and the real `spend.sh` and `spend.py` on a ledger
-file. Needs a Flotilla checkout at e1d5f6c or later and its requirements:
+file. Needs a checkout of Flotilla's `main` and its requirements:
 
 ```bash
 FLOTILLA_DIR=../Flotilla python -m pytest -q aws/tests
